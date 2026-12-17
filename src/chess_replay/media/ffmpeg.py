@@ -6,6 +6,8 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 
+_AUDIO_CODEC = "libmp3lame"
+
 
 class FFmpegError(RuntimeError):
     """Raised when FFmpeg is missing or encoding fails."""
@@ -68,6 +70,8 @@ class FFmpegEncoder:
             [
             "-c:v",
             "libx264",
+            "-preset",
+            "veryfast",
             "-pix_fmt",
             "yuv420p",
             "-movflags",
@@ -79,7 +83,7 @@ class FFmpegEncoder:
         else:
             command.extend(["-vf", f"fps={frame_rate}:round=up"])
         if audio_path is not None:
-            command.extend(["-c:a", "aac", "-b:a", "192k", "-shortest"])
+            command.extend(["-c:a", _AUDIO_CODEC, "-b:a", "192k", "-shortest"])
         command.append(str(output_path))
         try:
             subprocess.run(command, check=True, capture_output=True, text=True)
@@ -122,7 +126,7 @@ class FFmpegEncoder:
             "-pix_fmt",
             "yuv420p",
             "-c:a",
-            "aac",
+            _AUDIO_CODEC,
             "-b:a",
             "192k",
             "-shortest",
@@ -173,7 +177,7 @@ class FFmpegEncoder:
             "-pix_fmt",
             "yuv420p",
             "-c:a",
-            "aac",
+            _AUDIO_CODEC,
             "-b:a",
             "192k",
             "-movflags",
@@ -208,6 +212,7 @@ class FFmpegEncoder:
             lines.extend(
                 [
                     f"file 'frame-{index:05d}.png'",
+                    "option pattern_type none",
                     "option framerate 1000",
                     f"duration {duration:.9f}",
                 ]
@@ -216,6 +221,7 @@ class FFmpegEncoder:
         lines.extend(
             [
                 f"file 'frame-{len(frame_durations) - 1:05d}.png'",
+                "option pattern_type none",
                 "option framerate 1000",
             ]
         )

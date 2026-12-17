@@ -6,6 +6,7 @@ from chess_replay.ingestion.chess_com import ArchivedGame, ChessComClient, Parti
 from chess_replay.ingestion.discovery import (
     discover_daily_games,
     discover_tournament,
+    filter_games_by_opponent,
     resolve_player,
 )
 
@@ -106,11 +107,25 @@ def test_discovers_non_tournament_daily_games_in_chronological_order() -> None:
     assert [game.source_id for game in selected] == ["1", "2"]
 
 
+def test_filters_daily_games_by_opponent_username() -> None:
+    games = (
+        _game("1", None, "2026.08.17", 10, opponent="bubeliang"),
+        _game("2", None, "2026.08.17", 20, opponent="OtherPlayer"),
+        _game("3", None, "2026.08.17", 30, opponent="Bubeliang"),
+    )
+
+    selected = filter_games_by_opponent(games, "@bubeliang")
+
+    assert [game.source_id for game in selected] == ["1", "3"]
+
+
 def _game(
     source_id: str,
     tournament_url: str | None,
     utc_date: str,
     end_second: int,
+    *,
+    opponent: str = "Opponent",
 ) -> ArchivedGame:
     participant = Participant("Player", 3000, "win")
     return ArchivedGame(
@@ -125,5 +140,5 @@ def _game(
         final_fen="",
         tournament_url=tournament_url,
         white=participant,
-        black=Participant("Opponent", 3000, "resigned"),
+        black=Participant(opponent, 3000, "resigned"),
     )

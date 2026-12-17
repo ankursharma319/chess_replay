@@ -111,7 +111,34 @@ def test_compiles_daily_games_with_sequence_and_running_record(tmp_path) -> None
     assert manifest["games"][1]["opponent_record_before"] == [0, 0, 1]
 
 
-def _game(number: int, *, player_is_white: bool) -> ArchivedGame:
+def test_compiles_tournament_inclusive_daily_games(tmp_path) -> None:
+    games = (_game(1, player_is_white=True, tournament=True),)
+    pipeline = DailyCompilationPipeline(
+        FakeClient(games),
+        FakeReplayPipeline(),
+        FakeTransitionRenderer(),
+        FakeEncoder(),
+        avatar_directory=tmp_path / "avatars",
+    )
+
+    result = pipeline.render(
+        PlayerProfile("Player", "Real Player", "GM", None, None, None),
+        games,
+        date(2026, 8, 17),
+        tmp_path / "daily.mp4",
+        include_commentary=False,
+    )
+
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    assert not manifest["non_tournament_only"]
+
+
+def _game(
+    number: int,
+    *,
+    player_is_white: bool,
+    tournament: bool = False,
+) -> ArchivedGame:
     player = Participant("Player", 3000, "win" if player_is_white else "resigned")
     opponent = Participant(
         "Opponent",
@@ -139,7 +166,7 @@ def _game(number: int, *, player_is_white: bool) -> ArchivedGame:
         rules="chess",
         rated=True,
         final_fen="",
-        tournament_url=None,
+        tournament_url="https://www.chess.com/tournament/live/test" if tournament else None,
         white=white,
         black=black,
     )

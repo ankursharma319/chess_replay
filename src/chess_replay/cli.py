@@ -17,6 +17,7 @@ from chess_replay.ingestion.chess_com import ChessComClient
 from chess_replay.ingestion.discovery import (
     discover_daily_games,
     discover_tournament,
+    filter_games_by_opponent,
     resolve_player,
 )
 from chess_replay.ingestion.tournament import TournamentContextLoader
@@ -102,6 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     daily.add_argument("--transition-seconds", type=float, default=4.0)
     daily.add_argument("--keep-intermediates", action="store_true")
     daily.add_argument("--include-tournament", action="store_true")
+    daily.add_argument("--opponent", help="Only include games against this username")
     daily.add_argument("--no-evaluation", action="store_true")
     daily.set_defaults(handler=_render_day)
 
@@ -309,6 +311,8 @@ def _render_day(arguments: argparse.Namespace) -> int:
                 arguments.date,
                 non_tournament_only=not arguments.include_tournament,
             )
+            if arguments.opponent:
+                games = filter_games_by_opponent(games, arguments.opponent)
             output_path = arguments.output or settings.output_directory / (
                 f"{profile.username.lower()}-{arguments.date.isoformat()}-daily.mp4"
             )

@@ -3,7 +3,7 @@
 Chess Replay is a service for turning public Chess.com games into polished video replays that are ready to publish on YouTube. It is designed with recurring events such as **Titled Tuesday** in mind: discover a tournament, collect its games, render each game as an animated board, add useful context, and produce upload-ready video and metadata.
 
 > [!IMPORTANT]
-> The pipeline is runnable end to end: it discovers player tournaments, enriches profiles and scores through PubAPI, renders real-time evaluated replays and tournament compilations, encodes H.264/AAC video, and supports private-by-default YouTube uploads. Production scheduling and thumbnails remain in development.
+> The pipeline is runnable end to end: it discovers player tournaments, enriches profiles and scores through PubAPI, renders real-time evaluated replays and tournament compilations, encodes H.264/MP3 video, and supports private-by-default YouTube uploads. Production scheduling and thumbnails remain in development.
 
 ## Goals
 
@@ -45,7 +45,7 @@ WSL is useful only if the eventual production target is Linux or the developer p
 | Dependency | Minimum/expected version | Purpose |
 | --- | --- | --- |
 | Python | 3.11 or newer | Application runtime and virtual environments |
-| FFmpeg and FFprobe | A build with `libx264` and AAC | H.264/AAC encoding, audio normalization, and media validation |
+| FFmpeg and FFprobe | A build with `libx264` and `libmp3lame` | H.264/MP3 encoding, audio normalization, and media validation |
 | Git | Any maintained version | Source control and deployment workflows |
 | Stockfish | 17 or newer; 18 recommended | Position evaluation and evaluation bar |
 
@@ -69,7 +69,7 @@ Verify FFmpeg capabilities:
 
 ```bash
 ffmpeg -hide_banner -encoders | grep libx264
-ffmpeg -hide_banner -encoders | grep ' A.*aac'
+ffmpeg -hide_banner -encoders | grep libmp3lame
 ```
 
 ### Direct Python dependencies
@@ -242,7 +242,7 @@ The command performs the complete workflow:
 7. Evaluates each unique position once with a shared Stockfish process and renders the evaluation bar.
 8. Keeps the followed player at the bottom for both colors.
 9. Inserts a result card after every game showing result, points, W-D-L record, round, and next opponent.
-10. Concatenates all segments into one H.264/AAC MP4 and writes one JSON manifest.
+10. Concatenates all segments into one H.264/MP3 MP4 and writes one JSON manifest.
 
 Useful options:
 
@@ -279,9 +279,9 @@ Render all of a player's non-tournament games from one UTC date:
     --output output\magnuscarlsen-2026-08-17-daily.mp4
 ```
 
-Daily compilations use the same real-time clocks, exact move audio, Stockfish evaluation, profiles, flags, orientation, and H.264/AAC encoding as tournament compilations. Game headers show `Game N/total`, and each player panel shows that player's entering non-tournament day record as `Day 6W · 1D · 0L`. Result transitions show the explicit outcome and termination, both player titles, game format, cumulative followed-player W-D-L record, and next opponent.
+Daily compilations use the same real-time clocks, exact move audio, Stockfish evaluation, profiles, flags, orientation, and H.264/MP3 encoding as tournament compilations. Game headers show `Game N/total`, and each player panel shows that player's entering non-tournament day record as `Day 6W · 1D · 0L`. Result transitions show the explicit outcome and termination, both player titles, game format, cumulative followed-player W-D-L record, and next opponent.
 
-By default, `render-day` excludes games associated with a tournament. Add `--include-tournament` to include every archived game on that UTC date. Other useful options are `--no-evaluation`, `--narrator`, `--transition-seconds`, and `--keep-intermediates`.
+By default, `render-day` excludes games associated with a tournament. Add `--include-tournament` to include every archived game on that UTC date, or `--opponent USERNAME` to include only games against one opponent. Other useful options are `--no-evaluation`, `--narrator`, `--transition-seconds`, and `--keep-intermediates`.
 
 ### YouTube Upload
 
@@ -307,8 +307,8 @@ The first upload opens a browser for OAuth consent. Later uploads reuse `youtube
 - Use `--keep-frames` for a single game or `--keep-intermediates` for a tournament when diagnosing rendering.
 - If PubAPI rejects a request, verify `CHESS_COM_USER_AGENT` and keep requests serial.
 - If evaluation fails, run `Get-Command stockfish` and set `STOCKFISH_PATH` to the executable.
-- If encoding fails, run `ffmpeg -hide_banner -encoders` and verify `libx264` and AAC are present.
-- Encoded move attacks align to the exact visual frame timestamp. Tournament segments are decoded independently before concatenation so AAC priming cannot accumulate at game boundaries.
+- If encoding fails, run `ffmpeg -hide_banner -encoders` and verify `libx264` and `libmp3lame` are present.
+- Encoded move attacks align to the exact visual frame timestamp. Tournament segments are decoded independently before concatenation so audio encoder delay cannot accumulate at game boundaries.
 - Narration defaults to off. `--narrator auto` selects SAPI on Windows and `espeak-ng` on Linux.
 
 Well-known names such as `Magnus Carlsen` and `Hikaru Nakamura` are supported directly. PubAPI does not provide a general real-name search endpoint, so use the Chess.com username (for example, `@magnuscarlsen`) when a display name cannot be resolved.
@@ -464,7 +464,7 @@ The render manifest should record source identifiers, input hashes, renderer ver
 
 Current output defaults:
 
-- MP4 with H.264 video and AAC audio
+- MP4 with H.264 video and MP3 audio
 - 1920x1080 resolution at 30 fps
 - YUV 4:2:0 pixel format for broad playback compatibility
 - Real game duration when every move has a clock annotation

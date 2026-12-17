@@ -21,7 +21,7 @@ def test_decodes_each_segment_before_filtered_av_concat(tmp_path: Path, monkeypa
     assert "[0:a:0]asetpts=PTS-STARTPTS[a0]" in filter_graph
     assert "[1:a:0]asetpts=PTS-STARTPTS[a1]" in filter_graph
     assert "concat=n=2:v=1:a=1[outv][outa]" in filter_graph
-    assert commands[0][commands[0].index("-c:a") + 1] == "aac"
+    assert commands[0][commands[0].index("-c:a") + 1] == "libmp3lame"
 
 
 def test_uses_millisecond_timebase_and_upward_fps_rounding(tmp_path, monkeypatch) -> None:
@@ -46,7 +46,9 @@ def test_uses_millisecond_timebase_and_upward_fps_rounding(tmp_path, monkeypatch
 
     manifest = (frames / "frames.txt").read_text(encoding="ascii")
     assert manifest.startswith("ffconcat version 1.0\n")
+    assert manifest.count("option pattern_type none") == 3
     assert manifest.count("option framerate 1000") == 3
     assert "duration 1.200000000" in manifest
+    assert commands[0][commands[0].index("-preset") + 1] == "veryfast"
     assert "-vf" in commands[0]
     assert "fps=30:round=up" in commands[0]

@@ -101,6 +101,7 @@ class DailyCompilationPipeline:
         wins = draws = losses = 0
         points = 0.0
         total_games = len(games)
+        non_tournament_only = all(game.tournament_url is None for game in games)
         session_label = f"{player.name or player.username} | {_date_label(event_date)}"
         daily_games: dict[str, tuple[ArchivedGame, ...]] = {player_key: games}
 
@@ -118,6 +119,7 @@ class DailyCompilationPipeline:
                 daily_games[opponent_key] = discover_daily_games(
                     opponent_archive,
                     event_date,
+                    non_tournament_only=non_tournament_only,
                 )
             records = {
                 player_key: (wins, draws, losses),
@@ -223,7 +225,7 @@ class DailyCompilationPipeline:
                 "title": player.title,
             },
             "date": event_date.isoformat(),
-            "non_tournament_only": all(game.tournament_url is None for game in games),
+            "non_tournament_only": non_tournament_only,
             "game_count": total_games,
             "total_duration_seconds": round(total_duration, 3),
             "transition_seconds": self.transition_seconds,

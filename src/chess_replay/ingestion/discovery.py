@@ -124,6 +124,25 @@ def discover_daily_games(
     return selected
 
 
+def filter_games_by_opponent(
+    games: tuple[ArchivedGame, ...],
+    opponent_username: str,
+) -> tuple[ArchivedGame, ...]:
+    """Select games involving one opponent username."""
+    username = opponent_username.strip().removeprefix("@").casefold()
+    if not username:
+        raise ValueError("Opponent username cannot be empty")
+    selected = tuple(
+        game
+        for game in games
+        if game.white.username.casefold() == username
+        or game.black.username.casefold() == username
+    )
+    if not selected:
+        raise ValueError(f"No games found against {opponent_username!r}")
+    return selected
+
+
 def _profile_matches(profile: PlayerProfile, normalized_identifier: str) -> bool:
     return (
         profile.name is not None

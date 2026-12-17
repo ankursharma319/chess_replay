@@ -25,11 +25,12 @@ def test_parses_single_command_tournament_render_with_commentary_off() -> None:
 
 def test_parses_daily_non_tournament_render_by_default() -> None:
     parsed = build_parser().parse_args(
-        ["render-day", "Magnus Carlsen", "2026-08-17"]
+        ["render-day", "Magnus Carlsen", "2026-08-17", "--opponent", "bubeliang"]
     )
 
     assert parsed.player == "Magnus Carlsen"
     assert parsed.date.isoformat() == "2026-08-17"
     assert parsed.narrator == "off"
     assert not parsed.include_tournament
+    assert parsed.opponent == "bubeliang"
     assert not parsed.no_evaluation
